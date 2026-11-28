@@ -26,6 +26,8 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-t
 nav button{background:none;color:#5d6b64;border-radius:0;padding:16px 2px}
 nav button.on{color:#0b3d2e;box-shadow:inset 0 3px #0b3d2e}
 summary{font-weight:700;cursor:pointer}
+.when{display:grid;grid-template-columns:1fr 1fr;gap:8px}.when>*{min-width:0}.when input{min-width:0}
+.leg{border-bottom:1px solid #dde3e0;padding:8px 0}.sel{margin-top:8px}.total{font-weight:700}form>button{margin-bottom:8px}.add{margin-top:12px}
 </style>
 </head>
 <body>
@@ -66,33 +68,74 @@ function home(){
   out.push(el('p',{className:'muted',textContent:'18+ only. Betting carries risk; past results do not guarantee wins.'}));
   return out;
 }
+const combine=legs=>Math.round(legs.reduce((t,l)=>t*l.odds,1)*100+1e-7)/100;
+const legsOf=b=>(b.legs||[{match:b.match,pick:b.pick,odds:+b.odds}]).map(l=>({date:b.date,time:b.time||'',...l}));
+const when=l=>l.date+(l.time?' '+l.time:'');
+const TARGET=[0,2,3,4];
+let openForm=false;
+function hint(total,target){
+  if(total>=target) return 'Total odds @'+total.toFixed(2)+' ✓ reached '+target+' odds';
+  return 'Total odds @'+total.toFixed(2)+' · add about @'+(Math.ceil(target/total*100-1e-7)/100).toFixed(2)+' to reach '+target+' odds';
+}
+function legFields(onInput,removable){
+  const input=(name,attrs)=>el('input',{name,required:true,...attrs});
+  const box=el('div',{className:'leg'},
+    el('label',{className:'muted'},'Match',input('match',{placeholder:'Team A vs Team B'})),
+    el('label',{className:'muted'},'Prediction',input('pick',{placeholder:'Over 2.5 goals'})),
+    el('label',{className:'muted'},'Odds',input('odds',{type:'number',step:'0.01',min:'1.01',inputMode:'decimal'})),
+    el('div',{className:'when'},
+      el('label',{className:'muted'},'Match date',input('date',{type:'date'})),
+      el('label',{className:'muted'},'Kick-off time',input('time',{type:'time'}))));
+  if(removable) box.append(el('button',{type:'button',className:'alt',textContent:'Remove this selection',onclick:()=>{box.remove();onInput()}}));
+  box.oninput=onInput;
+  return box;
+}
+const readLeg=box=>{const v=n=>box.querySelector('[name='+n+']').value;return {match:v('match').trim(),pick:v('pick').trim(),odds:+v('odds'),date:v('date'),time:v('time')}};
+function setLegs(b,legs){
+  b.legs=legs;b.odds=combine(legs);
+  b.match=legs.map(l=>l.match).join(' + ');b.pick=legs.map(l=>l.pick).join(' + ');
+  const first=[...legs].sort((x,y)=>when(x).localeCompare(when(y)))[0];
+  b.date=first.date;b.time=first.time;
+}
 function form(){
-  const f=el('form',{});
-  const field=(label,name,attrs)=>f.append(el('label',{className:'muted'},label,el('input',{name,required:true,...attrs})));
-  field('Match(es)','match',{placeholder:'Team A vs Team B'});
-  field('Prediction','pick',{placeholder:'Over 2.5 goals'});
-  field('Total odds','odds',{type:'number',step:'0.01',min:'1.01',inputMode:'decimal'});
-  field('Stake ($)','stake',{type:'number',step:'0.01',min:'0',inputMode:'decimal'});
-  field('Match date','date',{type:'date'});
-  f.append(el('button',{textContent:'Post bet'}));
-  f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));
-    const b={id:Date.now(),match:d.match.trim(),pick:d.pick.trim(),odds:+d.odds,stake:+d.stake,date:d.date,status:'pending'};
+  const f=el('form',{}), legs=el('div',{}), total=el('p',{className:'total'});
+  const update=()=>{const l=[...legs.children].map(readLeg).filter(x=>x.odds>1);total.textContent=l.length?hint(combine(l),TARGET[tab]):'Enter odds to see the total'};
+  legs.append(legFields(update,false));
+  f.append(legs,total,
+    el('button',{type:'button',className:'alt',textContent:'+ Add selection (parlay)',onclick:()=>{legs.append(legFields(update,true));update()}}),
+    el('label',{className:'muted'},'Stake ($)',el('input',{name:'stake',required:true,type:'number',step:'0.01',min:'0',inputMode:'decimal'})),
+    el('button',{textContent:'Post bet'}));
+  update();
+  f.onsubmit=e=>{e.preventDefault();
+    const b={id:Date.now(),stake:+f.elements.stake.value,status:'pending'};
+    setLegs(b,[...legs.children].map(readLeg));
     bets.unshift(b);tab=group(b.odds);save()};
-  return el('details',{className:'card'},el('summary',{textContent:'+ Post a bet'}),f);
+  const d=el('details',{className:'card',open:openForm},el('summary',{textContent:'+ Post a bet'}),f);
+  return d;
+}
+function addSelection(b){
+  const f=el('form',{}), total=el('p',{className:'total'});
+  const update=()=>{const l=readLeg(box);total.textContent=hint(combine(l.odds>1?[...legsOf(b),l]:legsOf(b)),TARGET[group(b.odds)])};
+  const box=legFields(update,false);
+  f.append(box,total,el('button',{textContent:'Save selection'}));
+  update();
+  f.onsubmit=e=>{e.preventDefault();setLegs(b,[...legsOf(b),readLeg(box)]);tab=group(b.odds);save()};
+  return el('details',{className:'add'},el('summary',{textContent:'+ Add selection to this bet'}),f);
 }
 function betCard(b){
   const set=s=>()=>{b.status=s;save()};
   const result={pending:'Pending',won:'Won '+money(b.stake*b.odds),lost:'Lost '+money(b.stake),void:'Void'}[b.status]||'';
   return el('div',{className:'card'},
-    el('div',{className:'top'},el('b',{textContent:b.match}),el('b',{textContent:'@'+(+b.odds).toFixed(2)})),
-    el('div',{textContent:b.pick}),
-    el('div',{className:'muted',textContent:b.date+' · Stake '+money(+b.stake)}),
+    el('div',{className:'top'},el('b',{textContent:legsOf(b).length>1?'Parlay · '+legsOf(b).length+' selections':'Single'}),el('b',{textContent:'@'+(+b.odds).toFixed(2)})),
+    ...legsOf(b).map(l=>el('div',{className:'sel'},el('div',{textContent:l.match}),el('div',{className:'muted',textContent:l.pick+' @'+(+l.odds).toFixed(2)}),el('div',{className:'muted',textContent:when(l)}))),
+    el('div',{className:'muted',textContent:'Stake '+money(+b.stake)}),
     el('div',{className:b.status==='won'?'pos':b.status==='lost'?'neg':'muted',textContent:result}),
     el('div',{className:'row'},
       el('button',{className:'won',textContent:'Won',onclick:set('won')}),
       el('button',{className:'lost',textContent:'Lost',onclick:set('lost')}),
       el('button',{className:'alt',textContent:'Void',onclick:set('void')}),
-      el('button',{className:'alt',textContent:'Delete',onclick:()=>{if(confirm('Delete this bet?')){bets=bets.filter(x=>x!==b);save()}}})));
+      el('button',{className:'alt',textContent:'Delete',onclick:()=>{if(confirm('Delete this bet?')){bets=bets.filter(x=>x!==b);save()}}})),
+    ...(b.status==='pending'?[addSelection(b)]:[]));
 }
 function render(){
   $('nav').replaceChildren(...TABS.map((t,i)=>el('button',{textContent:t,className:i===tab?'on':'',onclick:()=>{tab=i;render()}})));

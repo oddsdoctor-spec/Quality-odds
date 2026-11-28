@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b3d2e">
+<meta name="theme-color" content="#0a7d3b">
 <title>Doctor's Odds</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -28,10 +28,27 @@ nav button.on{color:#0b3d2e;box-shadow:inset 0 3px #0b3d2e}
 summary{font-weight:700;cursor:pointer}
 .when{display:grid;grid-template-columns:1fr 1fr;gap:8px}.when>*{min-width:0}.when input{min-width:0}
 .leg{border-bottom:1px solid #dde3e0;padding:8px 0}.sel{margin-top:8px}.total{font-weight:700}form>button{margin-bottom:8px}.add{margin-top:12px}
+
+.ball{width:32px;height:32px;vertical-align:-8px;margin-right:4px;filter:drop-shadow(0 0 5px #9fdcff)}
+/* casino theme: white, casino green and gold */
+:root{color-scheme:light}
+body{background:#fff;color:#1c1416}
+header{background:linear-gradient(135deg,#0a7d3b,#05501f);color:#ffd45c;border-bottom:4px solid #d4a12a;letter-spacing:.5px}
+header span{color:#fff}
+.card{background:#fff;border:1px solid #e3c56d;border-top:4px solid #d4a12a;box-shadow:0 3px 10px #0000001a}
+.big{color:#1c1416}.muted{color:#66595c}
+.pos{color:#0a7d3b}.neg{color:#4b4347}.big.pos{color:#0a7d3b}.big.neg{color:#4b4347}
+input,select{background:#fff;color:#1c1416;border-color:#cdbd8d}
+button{background:#0a7d3b;color:#fff}
+.won{background:#0a7d3b}.lost{background:#6b6266}.alt{background:#2b2326;color:#fff}
+summary{color:#07632e}.leg{border-color:#eadba8}
+nav{background:#fff;border-top:3px solid #d4a12a}
+nav button{background:none;color:#66595c}
+nav button.on{color:#fff;background:#0a7d3b;box-shadow:inset 0 3px #ffd45c}
 </style>
 </head>
 <body>
-<header>⚽ Doctor's Odds</header>
+<header><svg class="ball" viewBox="0 0 100 100" role="img" aria-label="Diamond ball"><g stroke="#fff" stroke-width="1" stroke-linejoin="round"><polygon points="50.0,2.0 78.2,11.2 50.0,16.0" fill="#ffffff"/><polygon points="50.0,16.0 78.2,11.2 70.0,22.5" fill="#6fc3f2"/><polygon points="78.2,11.2 95.7,35.2 70.0,22.5" fill="#9fdcff"/><polygon points="70.0,22.5 95.7,35.2 82.3,39.5" fill="#eefaff"/><polygon points="95.7,35.2 95.7,64.8 82.3,39.5" fill="#d9f3ff"/><polygon points="82.3,39.5 95.7,64.8 82.3,60.5" fill="#85d0f8"/><polygon points="95.7,64.8 78.2,88.8 82.3,60.5" fill="#6fc3f2"/><polygon points="82.3,60.5 78.2,88.8 70.0,77.5" fill="#c4ecff"/><polygon points="78.2,88.8 50.0,98.0 70.0,77.5" fill="#eefaff"/><polygon points="70.0,77.5 50.0,98.0 50.0,84.0" fill="#55ade6"/><polygon points="50.0,98.0 21.8,88.8 50.0,84.0" fill="#85d0f8"/><polygon points="50.0,84.0 21.8,88.8 30.0,77.5" fill="#e4f7ff"/><polygon points="21.8,88.8 4.3,64.8 30.0,77.5" fill="#c4ecff"/><polygon points="30.0,77.5 4.3,64.8 17.7,60.5" fill="#7ac9f5"/><polygon points="4.3,64.8 4.3,35.2 17.7,60.5" fill="#55ade6"/><polygon points="17.7,60.5 4.3,35.2 17.7,39.5" fill="#ffffff"/><polygon points="4.3,35.2 21.8,11.2 17.7,39.5" fill="#e4f7ff"/><polygon points="17.7,39.5 21.8,11.2 30.0,22.5" fill="#9fdcff"/><polygon points="21.8,11.2 50.0,2.0 30.0,22.5" fill="#7ac9f5"/><polygon points="30.0,22.5 50.0,2.0 50.0,16.0" fill="#d9f3ff"/><polygon points="50.0,31.0 50.0,16.0 70.0,22.5" fill="#9fdcff"/><polygon points="50.0,31.0 70.0,22.5 68.1,44.1" fill="#eefaff"/><polygon points="68.1,44.1 70.0,22.5 82.3,39.5" fill="#c4ecff"/><polygon points="68.1,44.1 82.3,39.5 82.3,60.5" fill="#6fc3f2"/><polygon points="68.1,44.1 82.3,60.5 61.2,65.4" fill="#c4ecff"/><polygon points="61.2,65.4 82.3,60.5 70.0,77.5" fill="#e4f7ff"/><polygon points="61.2,65.4 70.0,77.5 50.0,84.0" fill="#85d0f8"/><polygon points="61.2,65.4 50.0,84.0 38.8,65.4" fill="#e4f7ff"/><polygon points="38.8,65.4 50.0,84.0 30.0,77.5" fill="#ffffff"/><polygon points="38.8,65.4 30.0,77.5 17.7,60.5" fill="#55ade6"/><polygon points="38.8,65.4 17.7,60.5 31.9,44.1" fill="#ffffff"/><polygon points="31.9,44.1 17.7,60.5 17.7,39.5" fill="#d9f3ff"/><polygon points="31.9,44.1 17.7,39.5 30.0,22.5" fill="#7ac9f5"/><polygon points="31.9,44.1 30.0,22.5 50.0,31.0" fill="#d9f3ff"/><polygon points="50.0,31.0 30.0,22.5 50.0,16.0" fill="#eefaff"/><polygon points="50.0,31.0 68.1,44.1 61.2,65.4 38.8,65.4 31.9,44.1" fill="#1d5f8f"/><polygon points="50.0,31.0 68.1,44.1 50,50" fill="#3b8cc4"/></g><path d="M26 17l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#fff"/></svg> Doctor's <span>Odds</span></header>
 <main id="app"></main>
 <nav id="nav"></nav>
 <script>

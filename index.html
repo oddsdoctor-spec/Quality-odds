@@ -45,6 +45,8 @@ summary{color:#07632e}.leg{border-color:#eadba8}
 nav{background:#fff;border-top:3px solid #d4a12a}
 nav button{background:none;color:#66595c}
 nav button.on{color:#fff;background:#0a7d3b;box-shadow:inset 0 3px #ffd45c}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px;text-align:center}.punch{cursor:pointer}
+nav button{font-size:13px}
 </style>
 </head>
 <body>
@@ -52,13 +54,15 @@ nav button.on{color:#fff;background:#0a7d3b;box-shadow:inset 0 3px #ffd45c}
 <main id="app"></main>
 <nav id="nav"></nav>
 <script>
-const KEY='soccerBets.v1', TABS=['Home','2 Odds','3 Odds','4+ Odds'];
+const KEY='soccerBets.v1', TABS=['Home','2 Odds','3 Odds','4+ Odds','Single Punch'];
 let bets=[], tab=0;
 try{bets=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 const $=id=>document.getElementById(id);
 function el(tag,props={},...kids){const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(bets))}catch(e){alert('Could not save on this device')}render()}
 const group=o=>o<3?1:o<4?2:3;
+const PUNCH=4;
+const tabOf=b=>b.punch?PUNCH:group(b.odds);
 const money=n=>(n<0?'-$':'$')+Math.abs(n).toFixed(2);
 function stats(list){
   const w=list.filter(b=>b.status==='won'), l=list.filter(b=>b.status==='lost');
@@ -67,14 +71,21 @@ function stats(list){
 }
 function stat(label,value,cls=''){return el('div',{className:'card'},el('div',{className:'muted',textContent:label}),el('div',{className:'big '+cls,textContent:value}))}
 const tone=n=>n>0?'pos':n<0?'neg':'';
+function punchSummary(onclick){
+  const list=bets.filter(b=>b.punch), x=stats(list), n=x.w+x.l;
+  const item=(label,value,cls='')=>el('div',{},el('div',{className:'muted',textContent:label}),el('b',{className:cls,textContent:value}));
+  return el('div',{className:'card punch',onclick:onclick||null},el('b',{textContent:'Single Punch'}),
+    el('div',{className:'three'},item('Profit',money(x.profit),tone(x.profit)),item('Bets placed',list.length),item('Win rate',n?Math.round(x.w/n*100)+'%':'–')));
+}
 function home(){
   const s=stats(bets), n=s.w+s.l;
   const out=[el('div',{className:'grid'},
     stat('Money won (returns)',money(s.returned)),stat('Profit / loss',money(s.profit),tone(s.profit)),
     stat('Won / Lost',s.w+' / '+s.l),stat('Win rate',n?Math.round(s.w/n*100)+'%':'–'),stat('Pending',s.p))];
   out.push(el('p',{}));
-  [1,2,3].forEach(g=>{const x=stats(bets.filter(b=>group(b.odds)===g));
+  [1,2,3].forEach(g=>{const x=stats(bets.filter(b=>tabOf(b)===g));
     out.push(el('div',{className:'card top'},el('b',{textContent:TABS[g]}),el('span',{textContent:x.w+'W '+x.l+'L'}),el('b',{className:tone(x.profit),textContent:money(x.profit)})))});
+  out.push(punchSummary(()=>{tab=PUNCH;render()}));
   const exp=el('button',{textContent:'Back up',onclick:()=>{const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(bets)],{type:'application/json'})),download:'bets-backup.json'});a.click()}});
   const file=el('input',{type:'file',accept:'.json',hidden:true,onchange:async e=>{try{
     const d=JSON.parse(await e.target.files[0].text());
@@ -116,17 +127,19 @@ function setLegs(b,legs){
 }
 function form(){
   const f=el('form',{}), legs=el('div',{}), total=el('p',{className:'total'});
-  const update=()=>{const l=[...legs.children].map(readLeg).filter(x=>x.odds>1);total.textContent=l.length?hint(combine(l),TARGET[tab]):'Enter odds to see the total'};
+  const update=()=>{const l=[...legs.children].map(readLeg).filter(x=>x.odds>1);if(tab===PUNCH){total.textContent='Single bet only';return}
+    total.textContent=l.length?hint(combine(l),TARGET[tab]):'Enter odds to see the total'};
   legs.append(legFields(update,false));
   f.append(legs,total,
-    el('button',{type:'button',className:'alt',textContent:'+ Add selection (parlay)',onclick:()=>{legs.append(legFields(update,true));update()}}),
+    el('button',{hidden:tab===PUNCH,type:'button',className:'alt',textContent:'+ Add selection (parlay)',onclick:()=>{legs.append(legFields(update,true));update()}}),
     el('label',{className:'muted'},'Stake ($)',el('input',{name:'stake',required:true,type:'number',step:'0.01',min:'0',inputMode:'decimal'})),
     el('button',{textContent:'Post bet'}));
   update();
   f.onsubmit=e=>{e.preventDefault();
     const b={id:Date.now(),stake:+f.elements.stake.value,status:'pending'};
     setLegs(b,[...legs.children].map(readLeg));
-    bets.unshift(b);tab=group(b.odds);save()};
+    if(tab===PUNCH)b.punch=true;
+    bets.unshift(b);tab=tabOf(b);save()};
   const d=el('details',{className:'card',open:openForm},el('summary',{textContent:'+ Post a bet'}),f);
   return d;
 }
@@ -152,13 +165,13 @@ function betCard(b){
       el('button',{className:'lost',textContent:'Lost',onclick:set('lost')}),
       el('button',{className:'alt',textContent:'Void',onclick:set('void')}),
       el('button',{className:'alt',textContent:'Delete',onclick:()=>{if(confirm('Delete this bet?')){bets=bets.filter(x=>x!==b);save()}}})),
-    ...(b.status==='pending'?[addSelection(b)]:[]));
+    ...(b.status==='pending'&&!b.punch?[addSelection(b)]:[]));
 }
 function render(){
   $('nav').replaceChildren(...TABS.map((t,i)=>el('button',{textContent:t,className:i===tab?'on':'',onclick:()=>{tab=i;render()}})));
   if(!tab) return $('app').replaceChildren(...home());
-  const list=bets.filter(b=>group(b.odds)===tab);
-  $('app').replaceChildren(form(),...(list.length?list.map(betCard):[el('p',{className:'muted',textContent:'No bets posted here yet.'})]));
+  const list=bets.filter(b=>tabOf(b)===tab);
+  $('app').replaceChildren(...(tab===PUNCH?[punchSummary()]:[]),form(),...(list.length?list.map(betCard):[el('p',{className:'muted',textContent:'No bets posted here yet.'})]));
 }
 render();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});

@@ -69,6 +69,11 @@ nav button{background:none;color:#cbbbdc}
 .fill{height:100%;min-width:10px;background:repeating-linear-gradient(45deg,#d4a12a 0 10px,#ffd86b 10px 20px);background-size:28px 28px;animation:load 1s linear infinite;transition:width .6s}
 @keyframes load{to{background-position:28px 0}}
 .journey .big{margin-top:8px}
+.journey .result{font-weight:800;font-size:18px;margin-top:8px}
+.journey.up .result{color:#4ee68a}.journey.down .result{color:#ff6b72}
+.journey.up .track{border-color:#4ee68a}.journey.down .track{border-color:#ff4b55}
+.fill.up{background-image:repeating-linear-gradient(45deg,#0f9d4c 0 10px,#4ee68a 10px 20px)}
+.fill.down{background-image:repeating-linear-gradient(45deg,#b3121e 0 10px,#ff4b55 10px 20px)}
 </style>
 </head>
 <body>
@@ -109,8 +114,12 @@ function journey(all=bets,name=''){
     total+=+b.odds;if(end===null&&total>=GOAL-1e-9)end=dayNo(b.date)});
   const days=dates.length?Math.max(0,(end??today)-dayNo(dates[0])+1):0;
   const pct=Math.min(100,total/GOAL*100), x=stats(all);
-  const fill=el('div',{className:'fill'});fill.style.width=pct+'%';
-  return el('div',{className:'card journey'},el('b',{textContent:(name?name+': ':'')+'Journey to '+GOAL+' Odds'}),
+  const profit=Math.round(x.profit*100)/100, settled=x.w+x.l;
+  const state=profit>0?' up':profit<0?' down':'';
+  const result=!settled?'No settled bets yet':(profit>0?'Profit +'+money(profit):profit<0?'Loss '+money(profit):'Break even $0.00')+' after '+settled+' bet'+(settled>1?'s':'');
+  const fill=el('div',{className:'fill'+state});fill.style.width=pct+'%';
+  return el('div',{className:'card journey'+state},el('b',{textContent:(name?name+': ':'')+'Journey to '+GOAL+' Odds'}),
+    el('div',{className:'result',textContent:result}),
     el('div',{className:'track'},fill),
     el('div',{className:'top'},el('span',{textContent:total.toFixed(2)+' odds won'}),el('span',{textContent:GOAL+' odds'})),
     el('div',{className:'big',textContent:(end===null?'Day ':'Reached in ')+days+(end===null?'':' days')}),

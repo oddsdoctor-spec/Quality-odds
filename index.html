@@ -47,6 +47,12 @@ nav button{background:none;color:#66595c}
 nav button.on{color:#fff;background:#0a7d3b;box-shadow:inset 0 3px #ffd45c}
 .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px;text-align:center}.punch{cursor:pointer}
 nav button{font-size:13px}
+/* settled bet cards: won = blue and green, lost = red and black */
+.bet.won,.bet.lost{color:#fff;border:0}
+.bet.won{background:linear-gradient(135deg,#0a55b0,#06703a)}
+.bet.lost{background:linear-gradient(135deg,#a3101c,#0d0708)}
+.bet.won .muted,.bet.won .pos,.bet.lost .muted,.bet.lost .neg{color:#fff}
+.bet.won .row button,.bet.lost .row button{border:1px solid #fff9}
 </style>
 </head>
 <body>
@@ -155,7 +161,7 @@ function addSelection(b){
 function betCard(b){
   const set=s=>()=>{b.status=s;save()};
   const result={pending:'Pending',won:'Won '+money(b.stake*b.odds),lost:'Lost '+money(b.stake),void:'Void'}[b.status]||'';
-  return el('div',{className:'card'},
+  return el('div',{className:'card bet '+b.status},
     el('div',{className:'top'},el('b',{textContent:legsOf(b).length>1?'Parlay · '+legsOf(b).length+' selections':'Single'}),el('b',{textContent:'@'+(+b.odds).toFixed(2)})),
     ...legsOf(b).map(l=>el('div',{className:'sel'},el('div',{textContent:l.match}),el('div',{className:'muted',textContent:l.pick+' @'+(+l.odds).toFixed(2)}),el('div',{className:'muted',textContent:when(l)}))),
     el('div',{className:'muted',textContent:'Stake '+money(+b.stake)}),

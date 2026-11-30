@@ -64,6 +64,7 @@ summary{color:#ffd45c}.leg{border-color:#4c2770}
 nav{background:#0b0511}
 nav button{background:none;color:#cbbbdc}
 .alt{border:1px solid #6d3f99}
+.verdict{line-height:1.55;padding:20px}.verdict h1{margin:0 0 12px;text-align:center;color:#ffd45c}.sign{font-style:italic;font-weight:700}nav[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -184,7 +185,27 @@ function betCard(b){
       el('button',{className:'alt',textContent:'Delete',onclick:()=>{if(confirm('Delete this bet?')){bets=bets.filter(x=>x!==b);save()}}})),
     ...(b.status==='pending'&&!b.punch?[addSelection(b)]:[]));
 }
+let entered=false;
+const VERDICT=[
+  "Welcome to Doctor's Odds Models.",
+  "A journey of a thousand miles begins with a single step. Betting seasonally is my hobby, and I hope it's yours too.",
+  "We stake… We lose… We stake again and win, but this time with profit at our side.",
+  "Sticking to the game plan builds the best trends and profitable, tested techniques.",
+  "Betting is your hobby when you win, but it's your shame when you lose.",
+  "Start today with our free low odds (2.00 – 2.50).",
+  "Higher odds are offered less, following a model which is a key to successful higher picks.",
+  "We never promise you 100% success. Profit is our goal, not a guarantee. 💰🪙"
+];
+function verdict(){
+  return el('div',{className:'card verdict'},el('h1',{textContent:'The Verdict'}),
+    ...VERDICT.map(t=>el('p',{textContent:t})),
+    el('p',{className:'sign'},'Yours faithfully,',el('br'),"Doctor's Odds 💚"),
+    el('button',{textContent:'Open the Odds',onclick:()=>{entered=true;render();scrollTo(0,0)}}),
+    el('p',{className:'muted',textContent:'18+ only. Never stake money you cannot afford to lose.'}));
+}
 function render(){
+  $('nav').hidden=!entered;
+  if(!entered) return $('app').replaceChildren(verdict());
   $('nav').replaceChildren(...TABS.map((t,i)=>el('button',{textContent:t,className:i===tab?'on':'',onclick:()=>{tab=i;render()}})));
   if(!tab) return $('app').replaceChildren(...home());
   const list=bets.filter(b=>tabOf(b)===tab);

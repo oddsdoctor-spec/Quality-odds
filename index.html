@@ -79,6 +79,7 @@ header span{color:#fff}
 .trend svg{display:block;width:100%;margin:8px 0 4px;overflow:visible}.trend .now{font-weight:800;margin-top:6px}
 .trend text{fill:#cbbbdc;font-size:10px}.trend .gridline{stroke:#ffffff1f}.trend .zero{stroke:#ffffff66}
 .bar{fill:#cbbbdc}.bar.up{fill:#9acd32}.bar.down{fill:#ff6b72}.hit{fill:transparent;cursor:pointer}
+.trend text.axis{fill:#fff;font-weight:700}
 </style>
 </head>
 <body>
@@ -135,15 +136,18 @@ function trend(list){
   const done=list.filter(b=>b.status==='won'||b.status==='lost').sort((x,y)=>(x.date+(x.time||'')).localeCompare(y.date+(y.time||''))||x.id-y.id);
   if(!done.length){card.append(el('p',{className:'muted',textContent:'The graph appears once a bet is marked Won or Lost.'}));return card}
   let sum=0;const pts=[0,...done.map(b=>sum+=b.status==='won'?b.stake*(b.odds-1):-b.stake)];
-  const lo=Math.min(...pts), hi=Math.max(...pts), span=hi-lo||1;
+  const min=Math.min(...pts), max=Math.max(...pts), raw=(max-min||1)/4;
+  const mag=Math.pow(10,Math.floor(Math.log10(raw))), step=mag*[1,2,5,10].find(m=>m*mag>=raw-1e-9);
+  const lo=Math.floor(min/step+1e-9)*step, hi=Math.max(Math.ceil(max/step-1e-9)*step,lo+step), span=hi-lo;
   const Y=v=>12+(hi-v)/span*110;
   const NS='http://www.w3.org/2000/svg';
   const node=(tag,a,text)=>{const n=document.createElementNS(NS,tag);for(const k in a)n.setAttribute(k,a[k]);if(text!==undefined)n.textContent=text;return n};
-  const svg=node('svg',{viewBox:'0 0 320 144',role:'img','aria-label':'Profit trend over '+done.length+' settled bets, now '+money(sum)});
-  [...new Set([hi,0,lo])].forEach(v=>{
-    svg.append(node('line',{x1:52,x2:308,y1:Y(v),y2:Y(v),class:v===0?'zero':'gridline'}));
-    if(v===0||Math.abs(Y(v)-Y(0))>11) svg.append(node('text',{x:46,y:Y(v)+3,'text-anchor':'end'},money(v)));
-  });
+  const svg=node('svg',{viewBox:'0 0 320 158',role:'img','aria-label':'Profit trend over '+done.length+' settled bets, now '+money(sum)});
+  const tick=v=>(v<0?'-$':'$')+(step<1?Math.abs(v).toFixed(2):Math.round(Math.abs(v)));
+  for(let k=0;k<=Math.round(span/step);k++){
+    const v=Math.round((lo+k*step)*100)/100;
+    svg.append(node('line',{x1:52,x2:308,y1:Y(v),y2:Y(v),class:v===0?'zero':'gridline'}),node('text',{x:46,y:Y(v)+3,'text-anchor':'end'},tick(v)));
+  }
   const info=el('div',{className:'muted',textContent:'Tap a bar to see that bet.'});
   const slot=256/done.length, w=Math.max(1,Math.min(24,slot-2));
   done.forEach((b,i)=>{
@@ -157,7 +161,10 @@ function trend(list){
     hit.append(node('title',{},(won?'Won':'Lost')+' @'+(+b.odds).toFixed(2)+' · total '+money(v)));
     hit.addEventListener('click',say);hit.addEventListener('mouseenter',say);svg.append(hit);
   });
-  svg.append(node('text',{x:52,y:140},'Start'),node('text',{x:308,y:140,'text-anchor':'end'},'Bet '+done.length));
+  const every=Math.ceil(done.length/10);
+  done.forEach((b,i)=>{if((i+1)%every===0||i===0&&every===1)svg.append(node('text',{x:52+i*slot+slot/2,y:136,'text-anchor':'middle'},i+1))});
+  svg.append(node('text',{x:180,y:153,'text-anchor':'middle',class:'axis'},'Settled bets (number)'),
+    node('text',{transform:'translate(9 67) rotate(-90)','text-anchor':'middle',class:'axis'},'Profit / loss ($)'));
   card.append(el('div',{className:tone(sum)+' now',textContent:'Now '+(sum>0?'+':'')+money(sum)}),svg,
     el('div',{className:'muted',textContent:'Running total after each bet. Yellow-green: in profit. Red: in loss.'}),info);
   return card;

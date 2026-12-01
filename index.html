@@ -74,6 +74,8 @@ nav button{background:none;color:#cbbbdc}
 .journey.up .track{border-color:#4ee68a}.journey.down .track{border-color:#ff4b55}
 .fill.up{background-image:repeating-linear-gradient(45deg,#0f9d4c 0 10px,#4ee68a 10px 20px)}
 .fill.down{background-image:repeating-linear-gradient(45deg,#b3121e 0 10px,#ff4b55 10px 20px)}
+header{background:linear-gradient(105deg,#0a3f9e 0%,#0a6fb8 45%,#078a72 70%,#0a7d3b 100%);color:#fff;border-bottom-color:#2fd6a3;text-shadow:0 1px 3px #000c}
+header span{color:#fff}
 </style>
 </head>
 <body>
@@ -226,7 +228,7 @@ const VERDICT=[
   "We never promise you 100% success. Profit is our goal, not a guarantee. 💰🪙"
 ];
 function verdict(){
-  return el('div',{className:'card verdict'},el('h1',{textContent:'The Verdict'}),
+  return el('div',{className:'card verdict'},el('h1',{textContent:"Doctor's Notes"}),
     ...VERDICT.map(t=>el('p',{textContent:t})),
     el('p',{className:'sign'},'Yours faithfully,',el('br'),"Doctor's Odds 💚"),
     el('p',{className:'muted',textContent:'18+ only. Never stake money you cannot afford to lose.'}));

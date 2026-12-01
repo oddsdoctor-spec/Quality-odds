@@ -76,6 +76,10 @@ nav button{background:none;color:#cbbbdc}
 .fill.down{background-image:repeating-linear-gradient(45deg,#b3121e 0 10px,#ff4b55 10px 20px)}
 header{background:linear-gradient(105deg,#0a3f9e 0%,#0a6fb8 45%,#078a72 70%,#0a7d3b 100%);color:#fff;border-bottom-color:#2fd6a3;text-shadow:0 1px 3px #000c}
 header span{color:#fff}
+.trend svg{display:block;width:100%;margin:8px 0 4px;overflow:visible}.trend .now{font-weight:800;margin-top:6px}
+.trend text{fill:#cbbbdc;font-size:10px}.trend .gridline{stroke:#ffffff1f}.trend .zero{stroke:#ffffff66}
+.trendline{fill:none;stroke:#ffd45c;stroke-width:2;stroke-linejoin:round}
+.dot{stroke-width:2}.dot.w{fill:#4ee68a;stroke:#1a0a2a}.dot.l{fill:#1a0a2a;stroke:#ff6b72}.hit{fill:transparent;cursor:pointer}
 </style>
 </head>
 <body>
@@ -126,6 +130,34 @@ function journey(all=bets,name=''){
     el('div',{className:'top'},el('span',{textContent:total.toFixed(2)+' odds won'}),el('span',{textContent:GOAL+' odds'})),
     el('div',{className:'big',textContent:(end===null?'Day ':'Reached in ')+days+(end===null?'':' days')}),
     el('div',{className:'muted',textContent:'Adds up the odds of winning bets only. Record: '+x.w+' won, '+x.l+' lost.'}));
+}
+function trend(list){
+  const card=el('div',{className:'card trend'},el('b',{textContent:'Profit trend'}));
+  const done=list.filter(b=>b.status==='won'||b.status==='lost').sort((x,y)=>(x.date+(x.time||'')).localeCompare(y.date+(y.time||''))||x.id-y.id);
+  if(!done.length){card.append(el('p',{className:'muted',textContent:'The graph appears once a bet is marked Won or Lost.'}));return card}
+  let sum=0;const pts=[0,...done.map(b=>sum+=b.status==='won'?b.stake*(b.odds-1):-b.stake)];
+  const lo=Math.min(...pts), hi=Math.max(...pts), span=hi-lo||1;
+  const X=i=>52+i*(256/done.length), Y=v=>12+(hi-v)/span*110;
+  const NS='http://www.w3.org/2000/svg';
+  const node=(tag,a,text)=>{const n=document.createElementNS(NS,tag);for(const k in a)n.setAttribute(k,a[k]);if(text!==undefined)n.textContent=text;return n};
+  const svg=node('svg',{viewBox:'0 0 320 144',role:'img','aria-label':'Profit trend over '+done.length+' settled bets, now '+money(sum)});
+  [...new Set([hi,0,lo])].forEach(v=>{
+    svg.append(node('line',{x1:52,x2:308,y1:Y(v),y2:Y(v),class:v===0?'zero':'gridline'}));
+    if(v===0||Math.abs(Y(v)-Y(0))>11) svg.append(node('text',{x:46,y:Y(v)+3,'text-anchor':'end'},money(v)));
+  });
+  svg.append(node('polyline',{class:'trendline',points:pts.map((v,i)=>X(i)+','+Y(v)).join(' ')}));
+  const info=el('div',{className:'muted',textContent:'Tap a dot to see that bet.'});
+  done.forEach((b,i)=>{
+    const won=b.status==='won', cx=X(i+1), cy=Y(pts[i+1]);
+    const say=()=>info.textContent='Bet '+(i+1)+': '+(won?'Won':'Lost')+' @'+(+b.odds).toFixed(2)+' · '+b.match+' · total '+money(pts[i+1]);
+    svg.append(node('circle',{cx,cy,r:4,class:won?'dot w':'dot l'}));
+    const hit=node('circle',{cx,cy,r:11,class:'hit'});hit.append(node('title',{},(won?'Won':'Lost')+' @'+(+b.odds).toFixed(2)));
+    hit.addEventListener('click',say);hit.addEventListener('mouseenter',say);svg.append(hit);
+  });
+  svg.append(node('text',{x:52,y:140},'Start'),node('text',{x:308,y:140,'text-anchor':'end'},'Bet '+done.length));
+  card.append(el('div',{className:tone(sum)+' now',textContent:'Now '+(sum>0?'+':'')+money(sum)}),svg,
+    el('div',{className:'muted',textContent:'● Won (solid)   ○ Lost (hollow)'}),info);
+  return card;
 }
 function home(){
   const s=stats(bets), n=s.w+s.l;
@@ -237,7 +269,7 @@ function render(){
   $('nav').replaceChildren(...TABS.map((t,i)=>el('button',{textContent:t,className:i===tab?'on':'',onclick:()=>{tab=i;render()}})));
   if(!tab) return $('app').replaceChildren(...home());
   const list=bets.filter(b=>tabOf(b)===tab);
-  $('app').replaceChildren(journey(list,TABS[tab]),...(tab===PUNCH?[punchSummary()]:[]),form(),...(list.length?list.map(betCard):[el('p',{className:'muted',textContent:'No bets posted here yet.'})]));
+  $('app').replaceChildren(journey(list,TABS[tab]),trend(list),...(tab===PUNCH?[punchSummary()]:[]),form(),...(list.length?list.map(betCard):[el('p',{className:'muted',textContent:'No bets posted here yet.'})]));
 }
 render();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});

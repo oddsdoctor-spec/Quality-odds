@@ -191,6 +191,7 @@ function home(){
 const combine=legs=>Math.round(legs.reduce((t,l)=>t*l.odds,1)*100+1e-7)/100;
 const legsOf=b=>(b.legs||[{match:b.match,pick:b.pick,odds:+b.odds}]).map(l=>({date:b.date,time:b.time||'',...l}));
 const when=l=>l.date+(l.time?' '+l.time:'');
+const byTime=ls=>[...ls].sort((x,y)=>when(x).localeCompare(when(y)));
 const TARGET=[0,2,3,4];
 let openForm=false;
 function hint(total,target){
@@ -212,7 +213,7 @@ function legFields(onInput,removable){
 }
 const readLeg=box=>{const v=n=>box.querySelector('[name='+n+']').value;return {match:v('match').trim(),pick:v('pick').trim(),odds:+v('odds'),date:v('date'),time:v('time')}};
 function setLegs(b,legs){
-  b.legs=legs;b.odds=combine(legs);
+  legs=byTime(legs);b.legs=legs;b.odds=combine(legs);
   b.match=legs.map(l=>l.match).join(' + ');b.pick=legs.map(l=>l.pick).join(' + ');
   const first=[...legs].sort((x,y)=>when(x).localeCompare(when(y)))[0];
   b.date=first.date;b.time=first.time;
@@ -249,7 +250,7 @@ function betCard(b){
   const result={pending:'Pending',won:'Won '+money(b.stake*b.odds),lost:'Lost '+money(b.stake),void:'Void'}[b.status]||'';
   return el('div',{className:'card bet '+b.status},
     el('div',{className:'top'},el('b',{textContent:legsOf(b).length>1?'Parlay · '+legsOf(b).length+' selections':'Single'}),el('b',{textContent:'@'+(+b.odds).toFixed(2)})),
-    ...legsOf(b).map(l=>el('div',{className:'sel'},el('div',{textContent:l.match}),el('div',{className:'muted',textContent:l.pick+' @'+(+l.odds).toFixed(2)}),el('div',{className:'muted',textContent:when(l)}))),
+    ...byTime(legsOf(b)).map(l=>el('div',{className:'sel'},el('div',{textContent:l.match}),el('div',{className:'muted',textContent:l.pick+' @'+(+l.odds).toFixed(2)}),el('div',{className:'muted',textContent:when(l)}))),
     el('div',{className:'muted',textContent:'Stake '+money(+b.stake)}),
     el('div',{className:b.status==='won'?'pos':b.status==='lost'?'neg':'muted',textContent:result}),
     el('div',{className:'row'},

@@ -80,6 +80,9 @@ header span{color:#fff}
 .trend text{fill:#cbbbdc;font-size:10px}.trend .gridline{stroke:#ffffff1f}.trend .zero{stroke:#ffffff66}
 .bar{fill:#cbbbdc}.bar.up{fill:#9acd32}.bar.down{fill:#ff6b72}.hit{fill:transparent;cursor:pointer}
 .trend text.axis{fill:#fff;font-weight:700}
+.sect{align-items:center}.flame{color:#ffd45c;font-weight:800;font-size:13px}
+.sect.fire{border-color:#ff9f1c;box-shadow:0 0 14px #ff9f1c88;animation:glow 1.6s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 0 22px #ffd45ccc}}
 </style>
 </head>
 <body>
@@ -107,7 +110,8 @@ const tone=n=>n>0?'pos':n<0?'neg':'';
 function punchSummary(onclick){
   const list=bets.filter(b=>b.punch), x=stats(list), n=x.w+x.l;
   const item=(label,value,cls='')=>el('div',{},el('div',{className:'muted',textContent:label}),el('b',{className:cls,textContent:value}));
-  return el('div',{className:'card punch',onclick:onclick||null},el('b',{textContent:'Single Punch'}),
+  const hot=n>=5&&x.w/n>=0.7;
+  return el('div',{className:'card punch'+(hot?' sect fire':''),onclick:onclick||null},el('b',{textContent:'Single Punch'}),hot?el('div',{className:'flame',textContent:'is on fire ⚡🌟'}):'',
     el('div',{className:'three'},item('Profit',money(x.profit),tone(x.profit)),item('Bets placed',list.length),item('Win rate',n?Math.round(x.w/n*100)+'%':'–')));
 }
 const GOAL=100;
@@ -175,8 +179,11 @@ function home(){
     stat('Money won (returns)',money(s.returned)),stat('Profit / loss',money(s.profit),tone(s.profit)),
     stat('Won / Lost',s.w+' / '+s.l),stat('Win rate',n?Math.round(s.w/n*100)+'%':'–'),stat('Pending',s.p))];
   out.push(el('p',{}));
-  [1,2,3].forEach(g=>{const x=stats(bets.filter(b=>tabOf(b)===g));
-    out.push(el('div',{className:'card top'},el('b',{textContent:TABS[g]}),el('span',{textContent:x.w+'W '+x.l+'L'}),el('b',{className:tone(x.profit),textContent:money(x.profit)})))});
+  [1,2,3].forEach(g=>{const x=stats(bets.filter(b=>tabOf(b)===g)), n=x.w+x.l, rate=n?Math.round(x.w/n*100):null, hot=n>=5&&x.w/n>=0.7;
+    out.push(el('div',{className:'card top sect'+(hot?' fire':'')},
+      el('div',{},el('b',{textContent:TABS[g]}),hot?el('div',{className:'flame',textContent:'is on fire ⚡🌟'}):''),
+      el('span',{textContent:x.w+'W '+x.l+'L'+(rate===null?'':' · '+rate+'%')}),
+      el('b',{className:tone(x.profit),textContent:money(x.profit)})))});
   out.push(punchSummary(()=>{tab=PUNCH;render()}));
   const exp=el('button',{textContent:'Back up',onclick:()=>{const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(bets)],{type:'application/json'})),download:'bets-backup.json'});a.click()}});
   const file=el('input',{type:'file',accept:'.json',hidden:true,onchange:async e=>{try{

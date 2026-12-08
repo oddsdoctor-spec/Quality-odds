@@ -174,10 +174,7 @@ function trend(list){
   return card;
 }
 function home(){
-  const s=stats(bets), n=s.w+s.l;
-  const out=[verdict(),journey(),el('div',{className:'grid'},
-    stat('Money won (returns)',money(s.returned)),stat('Profit / loss',money(s.profit),tone(s.profit)),
-    stat('Won / Lost',s.w+' / '+s.l),stat('Win rate',n?Math.round(s.w/n*100)+'%':'–'),stat('Pending',s.p))];
+  const out=[verdict(),journey()];
   out.push(el('p',{}));
   [1,2,3].forEach(g=>{const x=stats(bets.filter(b=>tabOf(b)===g)), n=x.w+x.l, rate=n?Math.round(x.w/n*100):null, hot=n>=5&&x.w/n>=0.7;
     out.push(el('div',{className:'card top sect'+(hot?' fire':'')},
